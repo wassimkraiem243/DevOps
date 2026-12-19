@@ -4,7 +4,7 @@ A small REST API written in Go to manage tasks. The project includes tests, a CI
 
 Tasks are stored in memory, so they are lost when the program restarts.
 
-[![ci](https://github.com/wassimkraiem243/backend/actions/workflows/ci.yml/badge.svg)](https://github.com/wassimkraiem243/backend/actions/workflows/ci.yml)
+[![ci](https://github.com/wassimkraiem243/backend/DevOps/workflows/ci.yml/badge.svg)](https://github.com/wassimkraiem243/DevOps/actions/workflows/ci.yml)
 
 ## Architecture
 
@@ -25,8 +25,8 @@ GitHub pull request  ->  CI (test, SAST, DAST)  ->  Docker Hub  ->  deploy to ki
 ## Run locally
 
 ```bash
-git clone https://github.com/wassimkraiem243/backend.git
-cd backend
+git clone https://github.com/wassimkraiem243/DevOps.git
+cd devops
 go run .
 ```
 
