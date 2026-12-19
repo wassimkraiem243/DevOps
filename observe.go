@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -35,12 +36,19 @@ func observe(next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
 
-		path := r.Pattern
+		path := r.Pattern // e.g. "GET /tasks/{id}", keeps metric labels few
 		if path == "" {
 			path = "unmatched"
 		}
 		elapsed := time.Since(start)
 		requestsTotal.WithLabelValues(r.Method, path, strconv.Itoa(rec.status)).Inc()
 		requestSeconds.WithLabelValues(r.Method, path).Observe(elapsed.Seconds())
+
+		level := slog.LevelInfo
+		if rec.status >= 400 {
+			level = slog.LevelError
+		}
+		slog.Log(r.Context(), level, "request", "method", r.Method,
+			"path", r.URL.Path, "status", rec.status, "duration_ms", elapsed.Milliseconds())
 	})
 }
