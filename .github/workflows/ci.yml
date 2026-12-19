@@ -18,7 +18,7 @@ jobs:
       - run: go test ./... -race -cover
 
   docker:
-    needs: [test, sast]
+    needs: [test, sast, dast]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
