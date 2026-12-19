@@ -54,8 +54,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t task-api:ci .
-      - run: docker run -d --name api -p 8080:8080 task-api:ci
+      - run: docker build -t backend:ci .
+      - run: docker run -d --name api -p 8080:8080 backend:ci
       - run: sleep 3 && curl -f http://localhost:8080/health
       - run: mkdir -p zap && chmod 777 zap
       - run: docker run --rm --network host -v $(pwd)/zap:/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:8080 -r zap-report.html -I
@@ -64,3 +64,17 @@ jobs:
         with:
           name: zap-report
           path: zap/zap-report.html
+  deploy:
+    needs: [docker, dast]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: helm/kind-action@v1
+      - run: sed -i "s|backend:latest|backend:${{ github.sha }}|" k8s/deployment.yaml
+      - run: kubectl apply -f k8s/
+      - run: kubectl rollout status deployment/backend --timeout=120s
+      - run: |
+          kubectl port-forward svc/backend 8080:80 &
+          sleep 5
+          curl -f http://localhost:8080/health
