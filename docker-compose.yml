@@ -1,0 +1,6 @@
+services:
+  api:
+    build: .
+    image: wassimkraiem/backend:0.1.0
+    ports:
+      - "8080:8080"
