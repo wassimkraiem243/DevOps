@@ -18,7 +18,7 @@ jobs:
       - run: go test ./... -race -cover
 
   docker:
-    needs: [test, sast]
+    needs: [test, sast, dast]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -49,3 +49,18 @@ jobs:
         with:
           name: gosec-report
           path: gosec-report.json
+  dast:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t task-api:ci .
+      - run: docker run -d --name api -p 8080:8080 task-api:ci
+      - run: sleep 3 && curl -f http://localhost:8080/health
+      - run: mkdir -p zap && chmod 777 zap
+      - run: docker run --rm --network host -v $(pwd)/zap:/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:8080 -r zap-report.html -I
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-report
+          path: zap/zap-report.html
