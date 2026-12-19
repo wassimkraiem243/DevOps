@@ -7,6 +7,8 @@ import (
 	"os"
 	"strconv"
 	"sync"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 const port = ":8080"
@@ -88,13 +90,14 @@ func newMux(s *store) *http.ServeMux {
 	mux.HandleFunc("GET /tasks", s.list)
 	mux.HandleFunc("GET /tasks/{id}", s.byID)
 	mux.HandleFunc("DELETE /tasks/{id}", s.byID)
+	mux.Handle("GET /metrics", promhttp.Handler())
 	return mux
 }
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	slog.Info("server starting", "port", port)
-	if err := http.ListenAndServe(port, newMux(newStore())); err != nil {
+	if err := http.ListenAndServe(port, observe(newMux(newStore()))); err != nil {
 		slog.Error("server failed", "error", err)
 		os.Exit(1)
 	}
