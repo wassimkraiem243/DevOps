@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -32,6 +33,11 @@ func (s *statusRecorder) WriteHeader(code int) {
 func observe(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		traceID := r.Header.Get("X-Trace-Id")
+		if traceID == "" {
+			traceID = rand.Text()
+		}
+		w.Header().Set("X-Trace-Id", traceID)
 
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
@@ -48,7 +54,7 @@ func observe(next http.Handler) http.Handler {
 		if rec.status >= 400 {
 			level = slog.LevelError
 		}
-		slog.Log(r.Context(), level, "request", "method", r.Method,
+		slog.Log(r.Context(), level, "request", "trace_id", traceID, "method", r.Method,
 			"path", r.URL.Path, "status", rec.status, "duration_ms", elapsed.Milliseconds())
 	})
 }
