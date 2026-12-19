@@ -18,7 +18,7 @@ jobs:
       - run: go test ./... -race -cover
 
   docker:
-    needs: test
+    needs: [test, sast]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -34,3 +34,18 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/backend:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/backend:${{ github.sha }}
+    
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
+      - run: gosec -fmt json -out gosec-report.json ./...
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gosec-report
+          path: gosec-report.json
