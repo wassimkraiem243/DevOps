@@ -38,6 +38,10 @@ func observe(next http.Handler) http.Handler {
 			traceID = rand.Text()
 		}
 		w.Header().Set("X-Trace-Id", traceID)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate, private")
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
 
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
